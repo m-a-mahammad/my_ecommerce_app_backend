@@ -90,15 +90,22 @@ app.use((err: Error, req: Request, res: Response, next: NextFunction) => {
 });
 
 // الاتصال بقاعدة البيانات وتشغيل الخادم
-if (MONGO_URI) {
-  mongoose
-    .connect(MONGO_URI)
-    .then(() => console.log("✅ تم الاتصال بقاعدة البيانات"))
-    .catch((err: mongoose.Error) =>
-      console.error("❌ فشل الاتصال بـ MongoDB:", err.message)
-    );
-}
+const startServer = async () => {
+  try {
+    await mongoose.connect(MONGO_URI, {
+      serverSelectionTimeoutMS: 10000,
+      family: 4, // يجبر الاتصال على استخدام IPv4 لتجنب مشاكل الشبكة على Render
+    });
+    console.log("✅ تم الاتصال بقاعدة البيانات");
 
-app.listen(PORT, () =>
-  console.log(`🚀 الخادم يعمل على http://localhost:${PORT}`)
-);
+    app.listen(PORT, () =>
+      console.log(`🚀 الخادم يعمل على http://localhost:${PORT}`)
+    );
+  } catch (err: any) {
+    console.error("❌ فشل الاتصال بـ MongoDB:", err.message);
+    process.exit(1);
+  }
+};
+
+startServer();
+
